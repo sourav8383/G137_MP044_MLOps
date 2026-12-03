@@ -1,7 +1,8 @@
 # Send only what the Dockerfile copies
 *
-!requirements-api.txt
+!requirements.txt
 !params.yaml
 !src/
+!app/
 !models/model.joblib
 **/__pycache__

@@ -34,6 +34,9 @@ def test_valid_record_is_accepted():
         {"feed_kg": "lots"},
         {"feed_kg": float("inf")},
         {"fodder_price_rs": -5},
+        {"buffaloes": 301},   # client rule 1
+        {"feed_kg": 49.9},    # client rule 2
+        {"record_id": "R1"},  # body has exactly the 8 client fields
         {"breed_mix": "unknown"},
         {"village_cluster": "Cluster Z"},
         {"litres_paid_in_passbook": 800},
@@ -67,3 +70,14 @@ def test_predicts_one_number_per_record_even_without_price(service):
     out = service.predict(records)
     assert len(out) == 2 and all(isinstance(v, float) for v in out)
     assert len(service.predict([records[1]])) == 1  # single row where the whole column is null
+
+
+def test_client_limits_are_accepted_exactly_at_the_boundary():
+    assert MilkRecord(**{**GOOD, "buffaloes": 300, "feed_kg": 50}).buffaloes == 300
+
+
+def test_schema_has_exactly_the_eight_client_fields():
+    assert list(MilkRecord.model_fields) == [
+        "cows", "buffaloes", "fodder_price_rs", "temp_c",
+        "vet_visits", "feed_kg", "breed_mix", "village_cluster",
+    ]

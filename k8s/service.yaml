@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: mp044-api
+  name: mp044-svc
 spec:
   type: ClusterIP
   selector:

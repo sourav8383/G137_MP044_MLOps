@@ -25,18 +25,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t mp044-api:1.0.0 .
+        run: docker build -t mp044-api:1.0 .
       - uses: helm/kind-action@v1
         with:
           cluster_name: mp044
       - name: Deploy to a temporary Kubernetes cluster
         run: |
-          kind load docker-image mp044-api:1.0.0 --name mp044
+          kind load docker-image mp044-api:1.0 --name mp044
           kubectl apply -f k8s/
           kubectl rollout status deployment/mp044-api --timeout=180s
       - name: Smoke test
         run: |
-          kubectl port-forward service/mp044-api 8000:80 &
+          kubectl port-forward service/mp044-svc 8000:80 &
           sleep 5
           curl --fail http://127.0.0.1:8000/health
           curl --fail -X POST http://127.0.0.1:8000/predict \

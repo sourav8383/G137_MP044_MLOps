@@ -117,7 +117,7 @@ def main():
     report = {k: v for k, v in monitoring.items() if k not in extra}
     (ROOT / "reports").mkdir(exist_ok=True)
     (ROOT / "reports" / "stage4_monitoring.json").write_text(json.dumps(report, indent=2))
-    update_findings(ROOT / "findings.yaml", report)
+    update_findings(ROOT / "reports" / "findings.yaml", report)
     print(json.dumps(report, indent=2))
 
 

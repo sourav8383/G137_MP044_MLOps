@@ -1,4 +1,10 @@
-"""Stage 3: input validation for the prediction API."""
+"""Stage 3: input validation for the prediction API.
+
+The body of POST /predict has exactly the 8 client fields (PROBLEM.md section 5).
+Client rules, enforced here so a bad request gets 422 and never reaches the model:
+  1. buffaloes above 300 is impossible
+  2. feed_kg below 50 is always a typing mistake
+"""
 from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -14,7 +20,6 @@ class MilkRecord(BaseModel):
         allow_inf_nan=False,
         json_schema_extra={
             "example": {
-                "record_id": "R50001",
                 "cows": 55,
                 "buffaloes": 146,
                 "fodder_price_rs": 18.0,
@@ -27,14 +32,13 @@ class MilkRecord(BaseModel):
         },
     )
 
-    record_id: Optional[str] = None
     cows: int = Field(ge=0)
-    buffaloes: int = Field(ge=0)
+    buffaloes: int = Field(ge=0, le=300)  # client rule 1
     # null (or -999) means "not known"; the model pipeline fills it with the median
     fodder_price_rs: Optional[float] = Field(ge=0)
     temp_c: float = Field(ge=-10, le=60)
     vet_visits: int = Field(ge=0)
-    feed_kg: float = Field(ge=0)
+    feed_kg: float = Field(ge=50)  # client rule 2
     breed_mix: Literal["desi", "crossbred", "mixed"]
     village_cluster: Literal["Cluster A", "Cluster B", "Cluster C"]
 
@@ -61,7 +65,6 @@ class BatchRequest(BaseModel):
 
 
 class Prediction(BaseModel):
-    record_id: Optional[str] = None
     prediction: float
 
 

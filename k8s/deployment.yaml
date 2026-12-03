@@ -19,7 +19,7 @@ spec:
         runAsUser: 10001
       containers:
         - name: api
-          image: mp044-api:1.0.0
+          image: mp044-api:1.0
           imagePullPolicy: IfNotPresent   # use the locally loaded image
           ports:
             - containerPort: 8000
