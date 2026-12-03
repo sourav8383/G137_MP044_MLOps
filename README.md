@@ -4,6 +4,26 @@
 
 An end-to-end Machine Learning Operations (MLOps) project for predicting daily milk yield at village milk collection centres.
 
+## Project Information
+
+| Field | Details |
+|---|---|
+| Course | SCSE3040 – MLOps |
+| Group ID | G137 |
+| Problem ID | MP044 – Village Milk Collection (Indore) |
+| Client | Indore District Dairy Cooperative |
+| Task | Regression: predict `litres_per_day` (metric: MAE) |
+| Faculty | Ravi Pratap (Batch 20) |
+
+## Team Members
+
+| Enrolment Number | Name |
+|---|---|
+| S24CSEU0569 | Sukhbeer Kaur |
+| S24CSEU0754 | Hanu Singhal |
+| S24CSEU0557 | Sourav Dash |
+| S24CSEU0749 | Hardik Garg |
+
 ## Project Overview
 
 This project focuses on building a reliable machine learning pipeline to predict milk yield using historical milk collection and sensor-related data.
@@ -42,7 +62,7 @@ The initial stage involved examining the datasets for quality issues, including:
 
 The audit identified 32 duplicate records and 35 sentinel values. The cleaning analysis also examined potential sensor and data consistency issues.
 
-The original findings are documented in `findings.yaml`.
+The findings are documented in `reports/findings.yaml`.
 
 ### Stage 2 — Model Development and MLflow Tracking
 
@@ -91,12 +111,62 @@ The Stage 2 test suite completed successfully:
 
 ### Stage 3 — Model Serving and Deployment
 
-Planned work includes:
-- FastAPI prediction service
-- Input validation
-- Docker containerization
-- Continuous integration
-- Kubernetes deployment
+| Part | Files |
+|---|---|
+| FastAPI prediction service | `app/main.py` (entry point), `src/mp044/api.py`, `src/mp044/serving.py` |
+| Input validation (client rules) | `src/mp044/schemas.py` |
+| JSON logging | `src/mp044/logging_config.py` |
+| Docker | `Dockerfile`, `.dockerignore`, `requirements.txt` |
+| Continuous integration | `.github/workflows/ci.yml` |
+| Kubernetes | `k8s/deployment.yaml`, `k8s/service.yaml` |
+| Tests | `tests/test_serving.py`, `tests/test_api.py`, `tests/test_logging.py` |
+
+The API serves `models/model.joblib` (the promoted champion from Stage 4).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | `{"status": "ok"}` when the model is loaded, otherwise 503 |
+| GET | `/model-info` | Model file, SHA-256 and feature list |
+| POST | `/predict` | Prediction for one record |
+| POST | `/predict/batch` | Predictions for 1 to 1000 records |
+
+`POST /predict` takes exactly these fields: `cows`, `buffaloes`, `fodder_price_rs`, `temp_c`, `vet_visits`, `feed_kg`, `breed_mix`, `village_cluster`.
+
+**Client rules (in the pydantic schema, so a bad request gets 422 and never reaches the model)**
+1. `buffaloes` above 300 is rejected.
+2. `feed_kg` below 50 is rejected.
+
+Other bad input also returns 422: negative counts, unknown breed or cluster, missing or extra fields (for example the leaking column `litres_paid_in_passbook`). `fodder_price_rs` may be `null` or `-999` (treated as missing).
+
+**Logging:** one JSON line per prediction, written to stdout (never to a file), with the input, the prediction and the latency.
+
+**Run locally**
+
+```bash
+pip install -r requirements.txt
+uvicorn app.main:app --port 8000
+```
+
+Then open `http://127.0.0.1:8000/docs` and use **Try it out** on `/predict`.
+
+**Run with Docker** (image `mp044-api:1.0`)
+
+```bash
+docker build -t mp044-api:1.0 .
+docker run --rm -p 8000:8000 mp044-api:1.0
+```
+
+**Kubernetes** (Deployment `mp044-api`, 2 replicas; Service `mp044-svc`, port 80 to 8000; readiness and liveness probes on `/health`, liveness waits longer)
+
+```bash
+minikube start
+minikube image load mp044-api:1.0
+kubectl apply -f k8s/
+kubectl rollout status deployment/mp044-api
+kubectl port-forward service/mp044-svc 8000:80
+```
+
+**CI:** every push and pull request runs the tests, builds the image, deploys it to a temporary `kind` cluster and calls `/health` and `/predict`.
 
 ### Stage 4 — Monitoring and Retraining
 
@@ -106,7 +176,7 @@ Implemented in `src/mp044/monitoring.py` (pure helpers) and `src/mp044/monitor.p
 - **Retraining:** v2 = same pipeline recipe as v1, fitted on cleaned train + the oldest 70% of `later.csv` (by date).
 - **Decision:** v1 and v2 are both scored on the newest 30% of `later.csv`; `promote` only if v2's MAE is at least 8% lower than v1's (the client's rule), otherwise `keep`. v2 is always registered in MLflow (version 2); the `champion` alias moves to it only when promoted. A promoted v2 is registered in MLflow with the `champion` alias and replaces `models/model.joblib`.
 - **Holdout:** predictions from the winning model are written to `predictions/holdout_predictions.csv` (columns `record_id,prediction`).
-- Results are written to `reports/stage4_monitoring.json`, logged to MLflow, and copied into the `monitoring:` block of `findings.yaml`.
+- Results are written to `reports/stage4_monitoring.json`, logged to MLflow, and copied into the `monitoring:` block of `reports/findings.yaml`.
 
 **Stage 4 results (v1 = champion v1, v2 = train + first 70% of later.csv):**
 
@@ -168,16 +238,30 @@ G137_MP044_MLOps/
 │   ├── test_cleaning.py
 │   └── test_modeling.py
 │
+├── app/
+│   └── main.py
+│
+├── k8s/
+│   ├── deployment.yaml
+│   └── service.yaml
+│
 ├── models/
 │   └── model.joblib
 │
-├── reports/
-│   └── v1_training_summary.json
+├── predictions/
+│   └── holdout_predictions.csv
 │
+├── reports/
+│   ├── findings.yaml
+│   ├── v1_training_summary.json
+│   └── stage4_monitoring.json
+│
+├── .github/workflows/ci.yml
+├── Dockerfile
+├── .dockerignore
 ├── .dvc/
 ├── .gitignore
 ├── .dvcignore
-├── findings.yaml
 ├── params.yaml
 ├── requirements.txt
 ├── pytest.ini
@@ -248,7 +332,7 @@ The project is developed collaboratively, with responsibilities divided across t
 |---|---|
 | Stage 1 — Data Audit | Completed |
 | Stage 2 — Model Development and MLflow | Completed |
-| Stage 3 — Serving and Deployment | In progress / pending |
+| Stage 3 — Serving and Deployment | Completed |
 | Stage 4 — Monitoring and Retraining | Completed (see results below) |
 
 ## Repository
