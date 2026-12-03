@@ -1,21 +1,21 @@
 # G137_MP044_MLOps
 
-# Village Milk Collection – MLOps Pipeline
+## Village Milk Collection — MLOps Pipeline
 
-## 1. Project Information
+An end-to-end Machine Learning Operations (MLOps) project for predicting daily milk yield at village milk collection centres.
+
+## Project Information
 
 | Field | Details |
 |---|---|
 | Course | SCSE3040 – MLOps |
 | Group ID | G137 |
-| Problem ID | MP044 |
-| Project Domain | Milk Collection and Dairy Management |
+| Problem ID | MP044 – Village Milk Collection (Indore) |
 | Client | Indore District Dairy Cooperative |
-| Location | Indore, Madhya Pradesh, India |
-| Problem Type | Supervised Machine Learning – Regression |
-| Evaluation Metric | Mean Absolute Error (MAE) |
+| Task | Regression: predict `litres_per_day` (metric: MAE) |
+| Faculty | Ravi Pratap (Batch 20) |
 
-## 2. Team Members
+## Team Members
 
 | Enrolment Number | Name |
 |---|---|
@@ -24,253 +24,317 @@
 | S24CSEU0557 | Sourav Dash |
 | S24CSEU0749 | Hardik Garg |
 
-## 3. Project Overview
+## Project Overview
 
-The **Village Milk Collection (MP044)** project focuses on developing an end-to-end Machine Learning Operations (MLOps) pipeline for the Indore District Dairy Cooperative, a fictional dairy organisation near Indore, Madhya Pradesh.
+This project focuses on building a reliable machine learning pipeline to predict milk yield using historical milk collection and sensor-related data.
 
-The cooperative collects milk from different village centres every morning. It needs to estimate the daily milk collection at each centre so that trucks and chilling capacity can be planned one day in advance.
+The project follows a staged MLOps workflow covering data auditing, preprocessing, model training, experiment tracking, model deployment, and monitoring.
 
-Accurate predictions can help the cooperative select appropriate truck sizes, reduce unnecessary fuel costs, utilise chilling facilities efficiently, and prevent milk spoilage.
+## Problem Statement
 
-The project uses historical milk collection and operational data to develop a machine learning regression solution. It also incorporates data versioning, model development, experiment tracking, deployment, automated testing, and monitoring to establish a reproducible MLOps workflow.
+Accurately predicting milk collection quantities can help collection centres plan operations, manage resources, and identify unusual collection patterns.
 
-## 4. Problem Statement
+The objective is to develop a regression model that predicts milk yield using the available input features.
 
-The primary objective is to predict `litres_per_day`, representing the total quantity of milk collected at a village centre in litres.
+## Dataset
 
-The prediction is based on operational features such as:
+The project uses three datasets:
 
-- `cows` – Number of cows registered at the collection centre.
-- `buffaloes` – Number of buffaloes registered at the collection centre.
-- `fodder_price_rs` – Fodder price in rupees.
-- `temp_c` – Temperature in degrees Celsius.
-- `vet_visits` – Number of veterinary visits.
-- `feed_kg` – Quantity of cattle feed sold at the centre.
-- `breed_mix` – Main cattle breed category.
-- `village_cluster` – Village cluster associated with the collection centre.
-
-This is a supervised machine learning regression problem.
-
-Model performance is evaluated using **Mean Absolute Error (MAE)**, which measures the average absolute difference between actual and predicted milk collection values.
-
-The final objective is to generate reliable daily milk collection estimates that support operational planning and decision-making.
-
-## 5. Project Objectives
-
-The main objectives of this project are:
-
-1. Understand and analyse the supplied milk collection datasets.
-2. Identify and handle data-quality issues such as missing values, duplicate records, sentinel values, and data leakage.
-3. Maintain dataset version control using DVC.
-4. Develop and evaluate a machine learning regression model.
-5. Track model experiments and performance using MLflow.
-6. Build a prediction API for serving model predictions.
-7. Containerise the application using Docker.
-8. Automate testing and integration using GitHub Actions.
-9. Configure application deployment using Kubernetes.
-10. Monitor data drift and model performance and support model retraining.
-
-## 6. Dataset Description
-
-The project uses three datasets supplied for problem MP044.
-
-| Dataset | Period | Records | Description |
-|---|---|---:|---|
-| `train.csv` | January–June 2026 | 1,032 | Training dataset containing historical operational features and the target variable. |
-| `later.csv` | July–August 2026 | 300 | Later-period dataset used for subsequent evaluation and monitoring. |
-| `holdout_features.csv` | September 2026 | 250 | Final prediction dataset containing input features without the target variable. |
-
-### Dataset Features
-
-The datasets contain information related to:
-
-- Cattle population (cows and buffaloes).
-- Fodder prices.
-- Temperature.
-- Veterinary visits.
-- Cattle feed quantity.
-- Breed information.
-- Village cluster.
-- Milk collection and passbook records.
-
-The target variable is:
-
-`litres_per_day`
-
-It represents the daily milk collected at each village centre.
-
-**Important:** The `litres_paid_in_passbook` column is identified as a potential data leakage feature because it is highly correlated with the target and is not available in the holdout dataset. It must be excluded from model input features.
-
-## 7. Stage 1 – Data Management and Data Quality Audit
-
-The first stage of the project focuses on understanding the datasets, identifying data-quality issues, cleaning the training data, and establishing dataset version control.
-
-### 7.1 Data Quality Checks
-
-Seven data-quality problems were investigated using Python-based audit functions.
-
-| Data Issue | Finding | Description |
-|---|---|---|
-| Data Leakage | Detected | `litres_paid_in_passbook` has a correlation of approximately 0.9988 with the target and is unavailable in the holdout dataset. |
-| Unit Mix-up | Not Detected | No inconsistent measurement units were identified. |
-| Sentinel Values | Detected | The `fodder_price_rs` column contains 35 occurrences of `-999`. |
-| Duplicate Rows | Detected | 32 extra duplicate records were identified in the training dataset. |
-| Stuck Sensor | Detected | The `cows` column repeatedly reports 162 for clusters A, B, and C during 23 February–18 March 2026. |
-| Target Typos | Not Detected | No suspicious target-value typo pattern was identified using the implemented check. |
-| Spelling Variants | Not Detected | No spelling variants were identified in the checked categorical values. |
-
-### 7.2 Data Cleaning
-
-The training dataset was cleaned using Python and Pandas.
-
-The following operations were performed:
-
-- Removed duplicate records.
-- Replaced the sentinel value `-999` in `fodder_price_rs` with missing values (`NaN`).
-- Preserved the original raw dataset.
-- Validated the cleaned dataset to ensure the identified issues were handled correctly.
-
-**Cleaning Results**
-
-| Description | Before Cleaning | After Cleaning |
-|---|---:|---:|
-| Total training records | 1,032 | 1,000 |
-| Duplicate records | 32 | 0 |
-| Sentinel values in `fodder_price_rs` | 35 | 0 |
-| Missing values in `fodder_price_rs` after sentinel replacement | — | 34 |
-
-The sentinel count decreases from 35 to 34 missing values after cleaning because one sentinel-containing row was also a duplicate and was removed during deduplication.
-
-### 7.3 Data Version Control Using DVC
-
-DVC (Data Version Control) was implemented to track the training and later-period datasets.
-
-The following datasets are tracked:
-
-- `data/train.csv`
-- `data/later.csv`
-
-DVC metadata files:
-
-- `data/train.csv.dvc`
-- `data/later.csv.dvc`
-
-The original training dataset was also verified against the supplied ZIP archive using file hashes.
-
-**Verification Result:** The original ZIP dataset, current training CSV, and DVC-recorded hash matched successfully.
-
-This confirms that the raw training dataset was preserved without unintended modification.
-
-### 7.4 Stage 1 Deliverables
-
-- Dataset inspection and analysis.
-- Seven data-quality audit checks.
-- Data-cleaning functions.
-- Updated `findings.yaml`.
-- DVC dataset tracking.
-- Stage 1 audit notebook.
-- Original dataset integrity verification.
-
-## 8. Overall MLOps Workflow
-
-The project follows an end-to-end MLOps workflow consisting of the following stages:
-
-| Stage | Activity | Technology |
-|---|---|---|
-| 1 | Data inspection, cleaning, validation, and version control | Python, Pandas, DVC |
-| 2 | Model development, evaluation, and experiment tracking | Scikit-learn, MLflow |
-| 3 | Prediction API development | FastAPI |
-| 4 | Application containerisation | Docker |
-| 5 | Automated testing and continuous integration | Pytest, GitHub Actions |
-| 6 | Application deployment | Kubernetes |
-| 7 | Data drift monitoring, performance evaluation, and retraining | Python, MLflow |
-
-The stages are developed progressively as part of the group project.
-
-## 9. Technology Stack
-
-| Category | Technologies |
+| Dataset | Purpose |
 |---|---|
-| Programming Language | Python |
+| `train.csv` | Historical training data |
+| `later.csv` | Later-period data for evaluation and drift monitoring |
+| `holdout_features.csv` | Holdout feature data |
+
+The raw training and later-period datasets are managed using DVC.
+
+## Project Workflow
+
+### Stage 1 — Data Audit
+
+The initial stage involved examining the datasets for quality issues, including:
+
+- Duplicate records
+- Missing and sentinel values
+- Data leakage
+- Stuck sensor readings
+- Inconsistent values and data formats
+
+The audit identified 32 duplicate records and 35 sentinel values. The cleaning analysis also examined potential sensor and data consistency issues.
+
+The findings are documented in `reports/findings.yaml`.
+
+### Stage 2 — Model Development and MLflow Tracking
+
+This stage focuses on preprocessing, model training, experiment tracking, and model registration.
+
+**Data preprocessing**
+- Applied the approved cleaning operations.
+- Handled missing and sentinel values.
+- Selected approved input features.
+- Used chronological data splitting for model validation.
+
+**Models evaluated**
+
+Five regression configurations were evaluated:
+
+| Model | Validation MAE |
+|---|---:|
+| Linear Regression | 29.289 |
+| Ridge Regression (alpha = 1) | 29.305 |
+| Ridge Regression (alpha = 10) | 29.513 |
+| Gradient Boosting Regressor | 35.271 |
+| Random Forest Regressor | 44.844 |
+
+MAE represents Mean Absolute Error. Lower values indicate better prediction accuracy.
+
+**Best model**
+
+Linear Regression achieved the lowest validation MAE of approximately 29.289.
+
+**MLflow experiment tracking**
+
+- Experiment name: `mp044-milk-collection`
+- Tracking backend: SQLite (`mlflow.db`)
+- Total experiments runs: 5
+- Registered model: `mp044-milk-model`
+- Registered version: 1
+- Model alias: `champion`
+
+The training pipeline logs model parameters, evaluation metrics, and the SHA-256 hash of the training dataset.
+
+**Testing**
+
+The Stage 2 test suite completed successfully:
+
+`10 passed`
+
+### Stage 3 — Model Serving and Deployment
+
+| Part | Files |
+|---|---|
+| FastAPI prediction service | `app/main.py` (entry point), `src/mp044/api.py`, `src/mp044/serving.py` |
+| Input validation (client rules) | `src/mp044/schemas.py` |
+| JSON logging | `src/mp044/logging_config.py` |
+| Docker | `Dockerfile`, `.dockerignore`, `requirements.txt` |
+| Continuous integration | `.github/workflows/ci.yml` |
+| Kubernetes | `k8s/deployment.yaml`, `k8s/service.yaml` |
+| Tests | `tests/test_serving.py`, `tests/test_api.py`, `tests/test_logging.py` |
+
+The API serves `models/model.joblib` (the promoted champion from Stage 4).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | `{"status": "ok"}` when the model is loaded, otherwise 503 |
+| GET | `/model-info` | Model file, SHA-256 and feature list |
+| POST | `/predict` | Prediction for one record |
+| POST | `/predict/batch` | Predictions for 1 to 1000 records |
+
+`POST /predict` takes exactly these fields: `cows`, `buffaloes`, `fodder_price_rs`, `temp_c`, `vet_visits`, `feed_kg`, `breed_mix`, `village_cluster`.
+
+**Client rules (in the pydantic schema, so a bad request gets 422 and never reaches the model)**
+1. `buffaloes` above 300 is rejected.
+2. `feed_kg` below 50 is rejected.
+
+Other bad input also returns 422: negative counts, unknown breed or cluster, missing or extra fields (for example the leaking column `litres_paid_in_passbook`). `fodder_price_rs` may be `null` or `-999` (treated as missing).
+
+**Logging:** one JSON line per prediction, written to stdout (never to a file), with the input, the prediction and the latency.
+
+**Run locally**
+
+```bash
+pip install -r requirements.txt
+uvicorn app.main:app --port 8000
+```
+
+Then open `http://127.0.0.1:8000/docs` and use **Try it out** on `/predict`.
+
+**Run with Docker** (image `mp044-api:1.0`)
+
+```bash
+docker build -t mp044-api:1.0 .
+docker run --rm -p 8000:8000 mp044-api:1.0
+```
+
+**Kubernetes** (Deployment `mp044-api`, 2 replicas; Service `mp044-svc`, port 80 to 8000; readiness and liveness probes on `/health`, liveness waits longer)
+
+```bash
+minikube start
+minikube image load mp044-api:1.0
+kubectl apply -f k8s/
+kubectl rollout status deployment/mp044-api
+kubectl port-forward service/mp044-svc 8000:80
+```
+
+**CI:** every push and pull request runs the tests, builds the image, deploys it to a temporary `kind` cluster and calls `/health` and `/predict`.
+
+### Stage 4 — Monitoring and Retraining
+
+Implemented in `src/mp044/monitoring.py` (pure helpers) and `src/mp044/monitor.py` (pipeline):
+- **Drift:** PSI (10 quantile bins of the cleaned `train.csv`) for the six numeric features against `later.csv`; the feature with the highest PSI is `most_drifted_feature`. Rule of thumb: <0.1 stable, 0.1-0.25 moderate, >0.25 major.
+- **Performance:** MAE of v1 on all of `later.csv`, per `village_cluster`; the cluster with the highest MAE is `worst_served_group`.
+- **Retraining:** v2 = same pipeline recipe as v1, fitted on cleaned train + the oldest 70% of `later.csv` (by date).
+- **Decision:** v1 and v2 are both scored on the newest 30% of `later.csv`; `promote` only if v2's MAE is at least 8% lower than v1's (the client's rule), otherwise `keep`. v2 is always registered in MLflow (version 2); the `champion` alias moves to it only when promoted. A promoted v2 is registered in MLflow with the `champion` alias and replaces `models/model.joblib`.
+- **Holdout:** predictions from the winning model are written to `predictions/holdout_predictions.csv` (columns `record_id,prediction`).
+- Results are written to `reports/stage4_monitoring.json`, logged to MLflow, and copied into the `monitoring:` block of `reports/findings.yaml`.
+
+**Stage 4 results (v1 = champion v1, v2 = train + first 70% of later.csv):**
+
+| Item | Value |
+|---|---|
+| Most drifted feature | `buffaloes` (PSI 4.276; every other feature below 0.07) |
+| v1 MAE on later.csv | Cluster A 61.61, Cluster B 59.61, Cluster C 342.43 |
+| Worst-served group | Cluster C |
+| MAE on last 30% of later.csv | v1 159.83, v2 97.43 (about 39% lower) |
+| Decision | promote v2 (champion version 2) |
+
+Run (after placing `train.csv` and `later.csv` in `data/raw/`):
+
+```bash
+PYTHONPATH=src python -m mp044.monitor
+pytest
+```
+
+## Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Programming | Python |
 | Data Processing | Pandas, NumPy |
 | Machine Learning | Scikit-learn |
-| Data Version Control | DVC |
 | Experiment Tracking | MLflow |
-| API Development | FastAPI |
-| Containerisation | Docker |
-| Version Control | Git, GitHub |
-| Continuous Integration | GitHub Actions |
-| Deployment | Kubernetes |
+| Data Versioning | DVC |
 | Testing | Pytest |
-| Development Environment | Jupyter Notebook, VS Code |
+| Configuration | YAML |
+| Model Storage | Joblib |
+| Version Control | Git, GitHub |
 
-## 10. Repository Structure
-
-The repository is organised to maintain a clear separation between datasets, notebooks, source code, and project configuration files.
+## Repository Structure
 
 ```text
 G137_MP044_MLOps/
 │
-├── .dvc/
-│
 ├── data/
-│   ├── train.csv
-│   ├── train.csv.dvc
-│   ├── later.csv
-│   ├── later.csv.dvc
-│   └── holdout_features.csv
+│   ├── raw/
+│   │   ├── train.csv.dvc
+│   │   ├── later.csv.dvc
+│   │   └── holdout_features.csv
+│   │
+│   └── .gitignore
 │
 ├── notebooks/
-│   └── stage1_data_audit.ipynb
 │
 ├── src/
 │   └── mp044/
-│       └── data_audit.py
+│       ├── __init__.py
+│       ├── data_audit.py
+│       ├── cleaning.py
+│       ├── config.py
+│       ├── modeling.py
+│       └── train.py
 │
-├── findings.yaml
-├── .dvcignore
+├── tests/
+│   ├── conftest.py
+│   ├── test_cleaning.py
+│   └── test_modeling.py
+│
+├── app/
+│   └── main.py
+│
+├── k8s/
+│   ├── deployment.yaml
+│   └── service.yaml
+│
+├── models/
+│   └── model.joblib
+│
+├── predictions/
+│   └── holdout_predictions.csv
+│
+├── reports/
+│   ├── findings.yaml
+│   ├── v1_training_summary.json
+│   └── stage4_monitoring.json
+│
+├── .github/workflows/ci.yml
+├── Dockerfile
+├── .dockerignore
+├── .dvc/
 ├── .gitignore
-├── README.md
-└── requirements.txt
+├── .dvcignore
+├── params.yaml
+├── requirements.txt
+├── pytest.ini
+├── mlflow.db
+└── README.md
 ```
 
-Additional directories and configuration files for model development, API serving, testing, and deployment can be added as the remaining pipeline stages are implemented.
+## Running the Stage 2 Pipeline
 
-## 11. Team Contributions
+### 1. Clone the repository
 
-The project is divided among four team members to cover different components of the MLOps pipeline.
+```bash
+git clone https://github.com/sourav8383/G137_MP044_MLOps.git
+cd G137_MP044_MLOps
+```
 
-The major responsibility areas include:
+### 2. Create a virtual environment
 
-- Data management and data-quality analysis.
-- Machine learning model development and evaluation.
-- API and application development.
-- MLOps automation, deployment, and monitoring.
+```bash
+python -m venv .venv
+```
 
-Each member contributes to the development and integration of the overall project.
+Activate it on Windows:
 
-## 12. Current Project Status
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
 
-| Component | Status |
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Restore DVC-managed data
+
+```bash
+dvc pull
+```
+
+This requires the project data to be available through a configured DVC remote.
+
+### 5. Run the training pipeline
+
+```bash
+$env:PYTHONPATH = "src"
+python -m mp044.train
+```
+
+### 6. Run tests
+
+```bash
+python -m pytest tests -v
+```
+
+## Team Contributions
+
+The project is developed collaboratively, with responsibilities divided across the four project stages.
+
+- **Stage 1:** Data auditing and quality assessment
+- **Stage 2:** Data preprocessing, model development, MLflow experiment tracking, and model registration
+- **Stage 3:** API development, containerization, and deployment
+- **Stage 4:** Monitoring, drift detection, and retraining
+
+## Project Status
+
+| Stage | Status |
 |---|---|
-| Repository setup | Completed |
-| Dataset inspection | Completed |
-| Seven data-quality checks | Completed |
-| Data cleaning implementation | Completed |
-| DVC dataset tracking | Completed |
-| Stage 1 audit notebook | Completed |
-| Original dataset integrity verification | Completed |
-| Model development | Remaining project work |
-| Experiment tracking | Remaining project work |
-| API development | Remaining project work |
-| Docker and CI | Remaining project work |
-| Kubernetes deployment | Remaining project work |
-| Monitoring and retraining | Remaining project work |
+| Stage 1 — Data Audit | Completed |
+| Stage 2 — Model Development and MLflow | Completed |
+| Stage 3 — Serving and Deployment | Completed |
+| Stage 4 — Monitoring and Retraining | Completed (see results below) |
 
-*Status reflects the verified Stage 1 data work and the project progress documented at the time of writing. Update it as the group completes subsequent stages.*
+## Repository
 
-## 13. GitHub Repository
-
-**Repository:** https://github.com/sourav8383/G137_MP044_MLOps
-
-The repository contains the project's source code, data audit notebook, data-quality findings, and DVC tracking metadata. It serves as the central location for collaboration, version control, and development of the MLOps pipeline.
+[GitHub Repository — G137_MP044_MLOps](https://github.com/sourav8383/G137_MP044_MLOps)
