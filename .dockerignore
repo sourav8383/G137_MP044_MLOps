@@ -1,8 +1,17 @@
 # Send only what the Dockerfile copies
 *
 !requirements.txt
+!requirements-app.txt
 !params.yaml
 !src/
 !app/
 !models/model.joblib
+!mlflow.db
+!reports/
+!reports/**
+!predictions/
+!predictions/**
+!data/
+!data/raw/
+!data/raw/holdout_features.csv
 **/__pycache__

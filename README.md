@@ -338,3 +338,10 @@ The project is developed collaboratively, with responsibilities divided across t
 ## Repository
 
 [GitHub Repository — G137_MP044_MLOps](https://github.com/sourav8383/G137_MP044_MLOps)
+
+## MILKINTEL dashboard
+
+The optional Streamlit demonstration dashboard is documented in
+[README_DASHBOARD.md](README_DASHBOARD.md). It reads the checked-in monitoring and
+holdout artifacts, queries the local MLflow store, and calls the existing FastAPI
+prediction endpoints; it does not train a second model.
