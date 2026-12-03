@@ -86,6 +86,7 @@ def main():
     mlflow.set_tracking_uri(m["tracking_uri"])
     mlflow.set_experiment(m["experiment_name"])
     with mlflow.start_run(run_name="stage4_monitoring_retrain") as run_:
+        mlflow.log_param("data_sha256", file_sha256(ROOT / p["train"]))  # required in every run
         mlflow.log_param("train_sha256", file_sha256(ROOT / p["train"]))
         mlflow.log_param("later_sha256", file_sha256(ROOT / p["later"]))
         mlflow.log_param("decision", monitoring["decision"])

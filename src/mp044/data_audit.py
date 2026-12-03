@@ -190,48 +190,26 @@ def detect_stuck_sensor(train):
 
 
 def detect_target_typos(train):
+    """Targets typed 10x too big: a small group far above the rest, with an empty gap below.
+
+    A value is a candidate when it is at least 3x the median target. The group counts as typos
+    only if there is a clear gap: its smallest value is at least 1.5x the largest normal value.
+    """
     target = "litres_per_day"
-
-    values = (
-        train[target]
-        .dropna()
-        .sort_values()
-        .reset_index(drop=True)
-    )
-
-    result = {
-        "present": False,
-        "count": None
-    }
+    values = train[target].dropna().sort_values().reset_index(drop=True)
+    result = {"present": False, "count": None}
 
     if len(values) < 2:
         return result
 
-    previous = values.iloc[:-1].to_numpy()
-    current = values.iloc[1:].to_numpy()
+    median = values.median()
+    high = values[values >= 3 * median]
+    normal = values[values < 3 * median]
 
-    ratios = np.divide(
-        current,
-        previous,
-        out=np.zeros_like(current, dtype=float),
-        where=previous != 0
-    )
-
-    positions = np.where(ratios >= 10)[0]
-
-    if len(positions) == 0:
+    if high.empty or normal.empty or high.iloc[0] < 1.5 * normal.iloc[-1]:
         return result
 
-    position = positions[0]
-
-    typo_threshold = values.iloc[position + 1]
-    count = int((values >= typo_threshold).sum())
-
-    return {
-        "present": count > 0,
-        "count": count if count > 0 else None
-    }
-
+    return {"present": True, "count": int(len(high))}
 
 
 def normalize_text(value):
