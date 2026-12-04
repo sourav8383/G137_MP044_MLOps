@@ -33,7 +33,7 @@ class MilkRecord(BaseModel):
     )
 
     cows: int = Field(ge=0)
-    buffaloes: int = Field(ge=0, le=300)  # client rule 1
+    buffaloes: int = Field(ge=0, le=250)  # client rule 1
     # null (or -999) means "not known"; the model pipeline fills it with the median
     fodder_price_rs: Optional[float] = Field(ge=0)
     temp_c: float = Field(ge=-10, le=60)
