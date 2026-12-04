@@ -21,7 +21,7 @@ class MilkRecord(BaseModel):
         json_schema_extra={
             "example": {
                 "cows": 55,
-                "buffaloes": 146,
+                "buffaloes": 275.5,
                 "fodder_price_rs": 18.0,
                 "temp_c": 28.9,
                 "vet_visits": 2,
